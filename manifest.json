@@ -9,36 +9,36 @@
     "imageUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/icon.png",
     "versions": [
       {
-        "version": "1.0.4.0",
-        "changelog": "Webhook signé (HMAC-SHA256) à chaque nouvelle demande, acceptation ou refus, pour brancher un service externe (pont WhatsApp + Jellyseerr). Bouton de test dans les réglages.",
+        "version": "1.0.5.0",
+        "changelog": "Envoi automatique des demandes acceptées à Jellyseerr (Radarr/Sonarr), avec suivi de l'envoi, bouton de renvoi et option pour faire la demande au nom de l'utilisateur. Bouton de test dans les réglages.",
         "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.4.0_jellyfin-12.0.0.zip",
-        "checksum": "23ae391584096076a8915ea1af98ac8f",
-        "timestamp": "2026-11-05T15:18:40Z"
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.5.0_jellyfin-12.0.0.zip",
+        "checksum": "2d059f02a5a4607e74bccd1c71c2d698",
+        "timestamp": "2026-12-04T15:09:21Z"
       },
       {
-        "version": "1.0.4.0",
-        "changelog": "Webhook signé (HMAC-SHA256) à chaque nouvelle demande, acceptation ou refus, pour brancher un service externe (pont WhatsApp + Jellyseerr). Bouton de test dans les réglages.",
+        "version": "1.0.5.0",
+        "changelog": "Envoi automatique des demandes acceptées à Jellyseerr (Radarr/Sonarr), avec suivi de l'envoi, bouton de renvoi et option pour faire la demande au nom de l'utilisateur. Bouton de test dans les réglages.",
         "targetAbi": "10.11.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.4.0_jellyfin-10.11.0.zip",
-        "checksum": "2df1fb98d94e673159a5da97a8cd4e90",
-        "timestamp": "2026-11-05T15:18:40Z"
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.5.0_jellyfin-10.11.0.zip",
+        "checksum": "e19f028be26c281ab6a52932ecd54bf6",
+        "timestamp": "2026-12-04T15:09:21Z"
       },
       {
-        "version": "1.0.4.0",
-        "changelog": "Webhook signé (HMAC-SHA256) à chaque nouvelle demande, acceptation ou refus, pour brancher un service externe (pont WhatsApp + Jellyseerr). Bouton de test dans les réglages.",
+        "version": "1.0.5.0",
+        "changelog": "Envoi automatique des demandes acceptées à Jellyseerr (Radarr/Sonarr), avec suivi de l'envoi, bouton de renvoi et option pour faire la demande au nom de l'utilisateur. Bouton de test dans les réglages.",
         "targetAbi": "10.10.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.4.0_jellyfin-10.10.0.zip",
-        "checksum": "01a593d2d1f6eaf1248320c9bdd83ce5",
-        "timestamp": "2026-11-05T15:18:40Z"
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.5.0_jellyfin-10.10.0.zip",
+        "checksum": "e429e70191885b78b4b5fa080dc0862b",
+        "timestamp": "2026-12-04T15:09:21Z"
       },
       {
-        "version": "1.0.4.0",
-        "changelog": "Webhook signé (HMAC-SHA256) à chaque nouvelle demande, acceptation ou refus, pour brancher un service externe (pont WhatsApp + Jellyseerr). Bouton de test dans les réglages.",
+        "version": "1.0.5.0",
+        "changelog": "Envoi automatique des demandes acceptées à Jellyseerr (Radarr/Sonarr), avec suivi de l'envoi, bouton de renvoi et option pour faire la demande au nom de l'utilisateur. Bouton de test dans les réglages.",
         "targetAbi": "10.9.0.0",
-        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.4.0_jellyfin-10.9.0.zip",
-        "checksum": "7e502d4deb318674d9187205c3519fdc",
-        "timestamp": "2026-11-05T15:18:40Z"
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.5.0_jellyfin-10.9.0.zip",
+        "checksum": "b6b616acd4be96f90b7317dc42f43d35",
+        "timestamp": "2026-12-04T15:09:21Z"
       }
     ]
   }
