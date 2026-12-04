@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.MediaRequests.Data;
 using Microsoft.Extensions.Logging;
@@ -12,14 +14,22 @@ namespace Jellyfin.Plugin.MediaRequests.Services
         private readonly LibraryIndex _library;
         private readonly Notifier _notifier;
         private readonly WebhookSender _webhook;
+        private readonly JellyseerrClient _jellyseerr;
         private readonly ILogger<RequestService> _logger;
 
-        public RequestService(RequestStore store, LibraryIndex library, Notifier notifier, WebhookSender webhook, ILogger<RequestService> logger)
+        public RequestService(
+            RequestStore store,
+            LibraryIndex library,
+            Notifier notifier,
+            WebhookSender webhook,
+            JellyseerrClient jellyseerr,
+            ILogger<RequestService> logger)
         {
             _store = store;
             _library = library;
             _notifier = notifier;
             _webhook = webhook;
+            _jellyseerr = jellyseerr;
             _logger = logger;
         }
 
@@ -40,7 +50,9 @@ namespace Jellyfin.Plugin.MediaRequests.Services
                 // Dès que le titre arrive dans Jellyfin, la demande passe automatiquement en "Available".
                 Status = jellyfinId is not null && r.Status != RequestStatus.Denied ? "Available" : r.Status.ToString(),
                 DecidedAt = r.DecidedAt,
-                JellyfinId = jellyfinId
+                JellyfinId = jellyfinId,
+                JellyseerrRequestId = r.JellyseerrRequestId,
+                JellyseerrError = r.JellyseerrError
             };
         }
 
@@ -125,9 +137,57 @@ namespace Jellyfin.Plugin.MediaRequests.Services
             if (changed && request is not null)
             {
                 _webhook.Fire(status == RequestStatus.Approved ? WebhookSender.Approved : WebhookSender.Denied, request);
+                if (status == RequestStatus.Approved && JellyseerrClient.IsConfigured)
+                {
+                    // En arrière-plan : l'admin n'attend pas Jellyseerr ; le résultat est stocké sur la demande.
+                    _ = Task.Run(() => SendToJellyseerrAsync(request.Id, CancellationToken.None));
+                }
             }
 
             return request;
+        }
+
+        /// <summary>Envoie une demande acceptée à Jellyseerr et enregistre le résultat. Renvoie l'erreur éventuelle.</summary>
+        public async Task<(MediaRequest? Request, string? Error)> SendToJellyseerrAsync(Guid id, CancellationToken ct)
+        {
+            var request = (await _store.GetAllAsync().ConfigureAwait(false)).FirstOrDefault(r => r.Id == id);
+            if (request is null)
+            {
+                return (null, "Demande introuvable.");
+            }
+
+            if (request.Status != RequestStatus.Approved)
+            {
+                return (request, "Seule une demande acceptée peut être envoyée à Jellyseerr.");
+            }
+
+            int? jellyseerrId = null;
+            string? error = null;
+            try
+            {
+                // 0 = le média était déjà demandé dans Jellyseerr.
+                jellyseerrId = await _jellyseerr.RequestAsync(request, ct).ConfigureAwait(false) ?? 0;
+                _logger.LogInformation("[MediaRequests] {Title} envoyé à Jellyseerr (demande #{Id})", request.Title, jellyseerrId);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                error = ex is TaskCanceledException ? "Jellyseerr ne répond pas." : ex.Message;
+                _logger.LogWarning(ex, "[MediaRequests] Envoi de {Title} à Jellyseerr échoué", request.Title);
+            }
+
+            var updated = await _store.UpdateAsync(list =>
+            {
+                var r = list.FirstOrDefault(x => x.Id == id);
+                if (r is not null)
+                {
+                    r.JellyseerrRequestId = jellyseerrId ?? r.JellyseerrRequestId;
+                    r.JellyseerrError = error;
+                }
+
+                return r;
+            }).ConfigureAwait(false);
+
+            return (updated, error);
         }
 
         public Task<bool> DeleteAsync(Guid id) =>

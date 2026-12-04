@@ -162,6 +162,41 @@ namespace Jellyfin.Plugin.MediaRequests.Api
             }
         }
 
+        /// <summary>Vérifie l'URL et la clé API Jellyseerr enregistrées.</summary>
+        [HttpPost("TestJellyseerr")]
+        [Authorize(Policy = Policies.RequiresElevation)]
+        public async Task<ActionResult> TestJellyseerr([FromServices] JellyseerrClient jellyseerr, CancellationToken ct)
+        {
+            try
+            {
+                var account = await jellyseerr.TestAsync(ct).ConfigureAwait(false);
+                return Ok(new { message = $"Connecté à Jellyseerr (compte : {account})." });
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                return BadRequest(new { message = ex is TaskCanceledException ? "Jellyseerr ne répond pas." : ex.Message });
+            }
+        }
+
+        /// <summary>(Re)envoie une demande acceptée à Jellyseerr.</summary>
+        [HttpPost("{id}/Jellyseerr")]
+        [Authorize(Policy = Policies.RequiresElevation)]
+        public async Task<ActionResult<MediaRequestDto>> SendToJellyseerr([FromRoute] Guid id, CancellationToken ct)
+        {
+            var (request, error) = await _requests.SendToJellyseerrAsync(id, ct).ConfigureAwait(false);
+            if (request is null)
+            {
+                return NotFound();
+            }
+
+            if (error is not null)
+            {
+                return BadRequest(new { message = error });
+            }
+
+            return Ok(_requests.ToDto(request));
+        }
+
         /// <summary>Nombre de demandes en attente (badge et rappel admin dans l'interface web).</summary>
         [HttpGet("PendingCount")]
         [Authorize(Policy = Policies.RequiresElevation)]

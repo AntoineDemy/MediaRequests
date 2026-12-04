@@ -33,5 +33,14 @@ namespace Jellyfin.Plugin.MediaRequests.Configuration
 
         /// <summary>Secret partagé pour signer les webhooks (HMAC-SHA256).</summary>
         public string WebhookSecret { get; set; } = string.Empty;
+
+        /// <summary>URL de Jellyseerr (ex. http://192.168.1.105:5055). Vide = désactivé.</summary>
+        public string JellyseerrUrl { get; set; } = string.Empty;
+
+        /// <summary>Clé API Jellyseerr (Settings → General → API Key).</summary>
+        public string JellyseerrApiKey { get; set; } = string.Empty;
+
+        /// <summary>Créer la demande Jellyseerr au nom de l'utilisateur (s'il a été importé depuis Jellyfin).</summary>
+        public bool JellyseerrAsRequester { get; set; }
     }
 }

@@ -14,6 +14,7 @@ namespace Jellyfin.Plugin.MediaRequests
             serviceCollection.AddSingleton<LibraryIndex>();
             serviceCollection.AddSingleton<TmdbClient>();
             serviceCollection.AddSingleton<WebhookSender>();
+            serviceCollection.AddSingleton<JellyseerrClient>();
             serviceCollection.AddSingleton<Notifier>();
             serviceCollection.AddSingleton<RequestService>();
         }

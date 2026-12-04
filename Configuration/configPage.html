@@ -26,6 +26,8 @@
                 .mr-status { font-weight: 600; font-size: .9em; white-space: nowrap; }
                 .mr-Pending { color: #d29922; } .mr-Approved { color: #00a4dc; }
                 .mr-Denied { color: #f85149; } .mr-Available { color: #3fb950; }
+                .mr-js { font-size: .85em; margin-top: .3em; }
+                .mr-js-ok { color: #3fb950; } .mr-js-err { color: #f85149; } .mr-js-wait { opacity: .7; }
                 .mr-filters { display: flex; gap: .5em; margin-bottom: 1em; flex-wrap: wrap; }
                 .mr-filters .emby-button { margin: 0; }
                 .mr-filters .mr-active { background: #00a4dc !important; color: #fff !important; }
@@ -120,6 +122,38 @@
                     <div class="fieldDescription">Enregistre d'abord tes réglages.</div>
                 </div>
 
+                <h3 class="sectionTitle" style="margin-top:2em">Jellyseerr (optionnel, téléchargement automatique)</h3>
+                <div class="fieldDescription" style="margin-bottom:1em">
+                    Chaque demande acceptée est envoyée à Jellyseerr, qui la transmet à Radarr / Sonarr. Vide = désactivé.
+                    Si ton pont (webhook) envoie déjà les demandes à Jellyseerr, laisse ces champs vides.
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="JellyseerrUrl">URL de Jellyseerr</label>
+                    <input id="JellyseerrUrl" name="JellyseerrUrl" type="text" is="emby-input" placeholder="http://192.168.1.105:5055" />
+                    <div class="fieldDescription">Adresse vue depuis le serveur Jellyfin.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="JellyseerrApiKey">Clé API Jellyseerr</label>
+                    <input id="JellyseerrApiKey" name="JellyseerrApiKey" type="password" is="emby-input" autocomplete="off" />
+                    <div class="fieldDescription">Jellyseerr → Settings → General → API Key.</div>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="JellyseerrAsRequester" name="JellyseerrAsRequester" type="checkbox" is="emby-checkbox" />
+                        <span>Faire la demande au nom de l'utilisateur</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">
+                        Nécessite d'avoir importé les utilisateurs Jellyfin dans Jellyseerr (Users → Import Jellyfin Users).
+                        Sinon, la demande est faite au nom du compte de la clé API. Les quotas Jellyseerr de l'utilisateur s'appliquent.
+                    </div>
+                </div>
+                <div style="margin-bottom:2em">
+                    <button is="emby-button" type="button" class="raised emby-button" id="mrTestJellyseerr">
+                        <span>Tester Jellyseerr</span>
+                    </button>
+                    <div class="fieldDescription">Enregistre d'abord tes réglages.</div>
+                </div>
+
                 <div>
                     <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                         <span>Enregistrer</span>
@@ -134,8 +168,9 @@
             var pluginId = '3c9a7e52-6f1d-4b8e-9a2f-5d7c1e8b4a60';
             var page = document.querySelector('#MediaRequestsConfigPage');
             var IMG = 'https://image.tmdb.org/t/p/w154';
+            var jellyseerrOn = false;
             var LABELS = { Pending: 'En attente', Approved: 'Acceptée', Denied: 'Refusée', Available: 'Disponible' };
-            var textFields = ['TmdbApiKey', 'Language', 'NtfyServer', 'NtfyTopic', 'NtfyToken', 'PublicServerUrl', 'WebhookUrl', 'WebhookSecret'];
+            var textFields = ['TmdbApiKey', 'Language', 'NtfyServer', 'NtfyTopic', 'NtfyToken', 'PublicServerUrl', 'WebhookUrl', 'WebhookSecret', 'JellyseerrUrl', 'JellyseerrApiKey'];
             var filter = 'Pending';
             var requests = [];
 
@@ -156,6 +191,9 @@
                     textFields.forEach(function (f) { page.querySelector('#' + f).value = cfg[f] || ''; });
                     page.querySelector('#MaxPendingPerUser').value = cfg.MaxPendingPerUser || 5;
                     page.querySelector('#NotifyAdminSessions').checked = cfg.NotifyAdminSessions !== false;
+                    page.querySelector('#JellyseerrAsRequester').checked = !!cfg.JellyseerrAsRequester;
+                    jellyseerrOn = !!(cfg.JellyseerrUrl && cfg.JellyseerrApiKey);
+                    render();
                     page.querySelector('#mrPublicLink').textContent = publicLink(cfg);
                     Dashboard.hideLoadingMsg();
                 });
@@ -181,6 +219,8 @@
                     if (r.status === 'Pending') {
                         buttons += '<button is="emby-button" type="button" class="raised button-submit" data-act="Approve" data-id="' + r.id + '"><span>Accepter</span></button>';
                         buttons += '<button is="emby-button" type="button" class="raised" data-act="Deny" data-id="' + r.id + '"><span>Refuser</span></button>';
+                    } else if (r.status === 'Approved' && jellyseerrOn && (r.jellyseerrError || r.jellyseerrRequestId == null)) {
+                        buttons += '<button is="emby-button" type="button" class="raised" data-act="Jellyseerr" data-id="' + r.id + '"><span>Envoyer à Jellyseerr</span></button>';
                     } else if (r.status === 'Available' && r.jellyfinId) {
                         buttons += '<a is="emby-linkbutton" class="raised emby-button" href="#/details?id=' + esc(r.jellyfinId) + '"><span>Ouvrir</span></a>';
                     }
@@ -191,8 +231,17 @@
                         '<div class="mr-sub">' + (r.mediaType === 'tv' ? 'Série' : 'Film') + ' · par ' + esc(r.userName) + ' · ' +
                         new Date(r.createdAt).toLocaleString('fr-FR') + ' · <span class="mr-status mr-' + esc(r.status) + '">' + esc(LABELS[r.status] || r.status) + '</span></div>' +
                         (r.note ? '<div class="mr-note">« ' + esc(r.note) + ' »</div>' : '') +
+                        jellyseerrLine(r) +
                         '</div><div class="mr-actions">' + buttons + '</div></div>';
                 }).join('');
+            }
+
+            function jellyseerrLine(r) {
+                if (r.status !== 'Approved') return '';
+                if (r.jellyseerrError) return '<div class="mr-js mr-js-err">Jellyseerr : ' + esc(r.jellyseerrError) + '</div>';
+                if (r.jellyseerrRequestId > 0) return '<div class="mr-js mr-js-ok">Envoyée à Jellyseerr (#' + r.jellyseerrRequestId + ')</div>';
+                if (r.jellyseerrRequestId === 0) return '<div class="mr-js mr-js-ok">Déjà demandée dans Jellyseerr</div>';
+                return jellyseerrOn ? '<div class="mr-js mr-js-wait">Pas encore envoyée à Jellyseerr</div>' : '';
             }
 
             page.querySelector('#mrRequests').addEventListener('click', function (e) {
@@ -204,9 +253,14 @@
                 var req = act === 'Delete'
                     ? ApiClient.ajax({ type: 'DELETE', url: ApiClient.getUrl('MediaRequests/' + id) })
                     : ApiClient.ajax({ type: 'POST', url: ApiClient.getUrl('MediaRequests/' + id + '/' + act) });
-                req.then(loadRequests, function () {
+                req.then(function () {
+                    loadRequests();
+                    if (act === 'Approve' && jellyseerrOn) setTimeout(loadRequests, 2500);
+                }, function (res) {
                     btn.disabled = false;
-                    Dashboard.alert('Action impossible.');
+                    var show = function (body) { Dashboard.alert((body && body.message) || 'Action impossible.'); };
+                    if (res && typeof res.json === 'function') res.json().then(show, function () { show(null); });
+                    else show(null);
                 });
             });
 
@@ -240,6 +294,21 @@
                 }).then(function () { btn.disabled = false; });
             });
 
+            page.querySelector('#mrTestJellyseerr').addEventListener('click', function () {
+                var btn = this;
+                btn.disabled = true;
+                fetch(ApiClient.getUrl('MediaRequests/TestJellyseerr'), {
+                    method: 'POST',
+                    headers: { 'X-Emby-Token': ApiClient.accessToken() }
+                }).then(function (res) {
+                    return res.json().catch(function () { return {}; }).then(function (body) {
+                        Dashboard.alert((res.ok ? '✅ ' : '❌ ') + (body.message || ('Erreur ' + res.status)));
+                    });
+                }).catch(function () {
+                    Dashboard.alert('❌ Jellyfin ne répond pas.');
+                }).then(function () { btn.disabled = false; });
+            });
+
             page.addEventListener('pageshow', function () {
                 loadConfig();
                 loadRequests();
@@ -252,6 +321,8 @@
                     textFields.forEach(function (f) { cfg[f] = page.querySelector('#' + f).value.trim(); });
                     cfg.MaxPendingPerUser = parseInt(page.querySelector('#MaxPendingPerUser').value, 10) || 5;
                     cfg.NotifyAdminSessions = page.querySelector('#NotifyAdminSessions').checked;
+                    cfg.JellyseerrAsRequester = page.querySelector('#JellyseerrAsRequester').checked;
+                    jellyseerrOn = !!(cfg.JellyseerrUrl && cfg.JellyseerrApiKey);
                     ApiClient.updatePluginConfiguration(pluginId, cfg).then(function (result) {
                         page.querySelector('#mrPublicLink').textContent = publicLink(cfg);
                         Dashboard.processPluginConfigurationUpdateResult(result);

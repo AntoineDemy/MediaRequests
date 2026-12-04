@@ -39,6 +39,12 @@ namespace Jellyfin.Plugin.MediaRequests.Data
 
         public DateTime? DecidedAt { get; set; }
 
+        /// <summary>Id de la demande dans Jellyseerr (0 = déjà demandée là-bas, null = pas envoyée).</summary>
+        public int? JellyseerrRequestId { get; set; }
+
+        /// <summary>Dernière erreur d'envoi à Jellyseerr (null si OK).</summary>
+        public string? JellyseerrError { get; set; }
+
         /// <summary>Secret pour les boutons Accepter/Refuser de la notif ntfy.</summary>
         public string ActionToken { get; set; } =
             Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
@@ -63,6 +69,8 @@ namespace Jellyfin.Plugin.MediaRequests.Data
         [JsonPropertyName("decidedAt")] public DateTime? DecidedAt { get; set; }
         /// <summary>Id de l'élément Jellyfin si déjà dans la bibliothèque.</summary>
         [JsonPropertyName("jellyfinId")] public string? JellyfinId { get; set; }
+        [JsonPropertyName("jellyseerrRequestId")] public int? JellyseerrRequestId { get; set; }
+        [JsonPropertyName("jellyseerrError")] public string? JellyseerrError { get; set; }
     }
 
     public class SearchResultDto
