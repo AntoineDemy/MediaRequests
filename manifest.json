@@ -9,6 +9,38 @@
     "imageUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/icon.png",
     "versions": [
       {
+        "version": "1.0.6.0",
+        "changelog": "Bouton « Tester la notification » dans les réglages : toast Jellyfin sur tes sessions admin connectées (web et app mobile ouverte) + message ntfy si configuré, avec le nombre de sessions notifiées. Log quand aucune session admin n'est connectée. Rappel documenté : Jellyfin ne notifie pas quand l'app mobile est fermée, utilise ntfy pour ça.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.6.0_jellyfin-12.0.0.zip",
+        "checksum": "1b46c0670b73e95aa857f033ad9a106e",
+        "timestamp": "2026-12-18T14:47:35Z"
+      },
+      {
+        "version": "1.0.6.0",
+        "changelog": "Bouton « Tester la notification » dans les réglages : toast Jellyfin sur tes sessions admin connectées (web et app mobile ouverte) + message ntfy si configuré, avec le nombre de sessions notifiées. Log quand aucune session admin n'est connectée. Rappel documenté : Jellyfin ne notifie pas quand l'app mobile est fermée, utilise ntfy pour ça.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.6.0_jellyfin-10.11.0.zip",
+        "checksum": "9e2e2ef7869b944e49d39f453685b57d",
+        "timestamp": "2026-12-18T14:47:35Z"
+      },
+      {
+        "version": "1.0.6.0",
+        "changelog": "Bouton « Tester la notification » dans les réglages : toast Jellyfin sur tes sessions admin connectées (web et app mobile ouverte) + message ntfy si configuré, avec le nombre de sessions notifiées. Log quand aucune session admin n'est connectée. Rappel documenté : Jellyfin ne notifie pas quand l'app mobile est fermée, utilise ntfy pour ça.",
+        "targetAbi": "10.10.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.6.0_jellyfin-10.10.0.zip",
+        "checksum": "453cd659780b4d65c6595a42f874404f",
+        "timestamp": "2026-12-18T14:47:35Z"
+      },
+      {
+        "version": "1.0.6.0",
+        "changelog": "Bouton « Tester la notification » dans les réglages : toast Jellyfin sur tes sessions admin connectées (web et app mobile ouverte) + message ntfy si configuré, avec le nombre de sessions notifiées. Log quand aucune session admin n'est connectée. Rappel documenté : Jellyfin ne notifie pas quand l'app mobile est fermée, utilise ntfy pour ça.",
+        "targetAbi": "10.9.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/AntoineDemy/MediaRequests/main/releases/media-requests_1.0.6.0_jellyfin-10.9.0.zip",
+        "checksum": "8a2418e950dce0e4a9e02a57d833b246",
+        "timestamp": "2026-12-18T14:47:35Z"
+      },
+      {
         "version": "1.0.5.0",
         "changelog": "Envoi automatique des demandes acceptées à Jellyseerr (Radarr/Sonarr), avec suivi de l'envoi, bouton de renvoi et option pour faire la demande au nom de l'utilisateur. Bouton de test dans les réglages.",
         "targetAbi": "12.0.0.0",
