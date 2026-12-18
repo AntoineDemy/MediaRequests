@@ -162,6 +162,15 @@ namespace Jellyfin.Plugin.MediaRequests.Api
             }
         }
 
+        /// <summary>Envoie une notification de test (toast Jellyfin sur les sessions admin + ntfy si configuré).</summary>
+        [HttpPost("TestNotify")]
+        [Authorize(Policy = Policies.RequiresElevation)]
+        public async Task<ActionResult> TestNotify([FromServices] Notifier notifier)
+        {
+            var message = await notifier.SendTestAsync().ConfigureAwait(false);
+            return Ok(new { message });
+        }
+
         /// <summary>Vérifie l'URL et la clé API Jellyseerr enregistrées.</summary>
         [HttpPost("TestJellyseerr")]
         [Authorize(Policy = Policies.RequiresElevation)]

@@ -54,17 +54,74 @@ namespace Jellyfin.Plugin.MediaRequests.Services
 
             if (Config.NotifyAdminSessions)
             {
-                await Safe(() => NotifyAdminSessionsAsync($"Nouvelle demande : {title}", text), "Jellyfin").ConfigureAwait(false);
+                await Safe(async () =>
+                {
+                    var sent = await NotifyAdminSessionsAsync($"Nouvelle demande : {title}", text).ConfigureAwait(false);
+                    if (sent == 0)
+                    {
+                        // Pas de session admin ouverte : le toast Jellyfin ne sera vu nulle part.
+                        // Sur mobile app fermée, seul ntfy (ou le webhook) peut notifier.
+                        _logger.LogInformation("[MediaRequests] Aucune session admin connectée pour la demande de {User} : notif Jellyfin non affichée.", r.UserName);
+                    }
+                }, "Jellyfin").ConfigureAwait(false);
             }
 
             await Safe(() => SendNtfyAsync(r, $"🎬 {title}", text), "ntfy").ConfigureAwait(false);
         }
 
-        /// <summary>Affiche un message dans les clients Jellyfin des admins actuellement connectés.</summary>
-        private async Task NotifyAdminSessionsAsync(string header, string text)
+        /// <summary>
+        /// Envoie une notification de test (toast Jellyfin sur les sessions admin + ntfy si configuré)
+        /// et renvoie un résumé lisible pour l'admin.
+        /// </summary>
+        public async Task<string> SendTestAsync()
+        {
+            var parts = new List<string>();
+
+            if (Config.NotifyAdminSessions)
+            {
+                try
+                {
+                    var sent = await NotifyAdminSessionsAsync("Media Requests",
+                        "Notification de test : si tu vois ce message, les notifs Jellyfin fonctionnent (web et app mobile ouverte).").ConfigureAwait(false);
+                    parts.Add(sent > 0
+                        ? $"{sent} session(s) admin notifiée(s) dans Jellyfin"
+                        : "aucune session admin connectée : ouvre Jellyfin sur ton téléphone ou le web, puis réessaie");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[MediaRequests] Échec de la notification de test Jellyfin");
+                    parts.Add("échec de la notif Jellyfin (voir les logs)");
+                }
+            }
+            else
+            {
+                parts.Add("notifs Jellyfin désactivées dans les réglages");
+            }
+
+            if (!string.IsNullOrWhiteSpace(Config.NtfyTopic))
+            {
+                try
+                {
+                    await SendNtfyPayloadAsync("🧪 Test Media Requests",
+                        "Si tu reçois ceci sur ton téléphone, ntfy est bien configuré.", new List<object>(), null).ConfigureAwait(false);
+                    parts.Add("ntfy envoyé");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[MediaRequests] Échec du test ntfy");
+                    parts.Add("échec ntfy (voir les logs)");
+                }
+            }
+
+            return string.Join(" · ", parts);
+        }
+
+        /// <summary>Affiche un message dans les clients Jellyfin des admins actuellement connectés. Renvoie le nombre de sessions notifiées.</summary>
+        private async Task<int> NotifyAdminSessionsAsync(string header, string text)
         {
             var command = new MessageCommand { Header = header, Text = text, TimeoutMs = 15000 };
             var adminCache = new Dictionary<Guid, bool>();
+            var sent = 0;
 
             foreach (var session in _sessionManager.Sessions.ToList())
             {
@@ -89,6 +146,7 @@ namespace Jellyfin.Plugin.MediaRequests.Services
                 {
                     await _sessionManager.SendMessageCommand(session.Id, session.Id, command, CancellationToken.None)
                         .ConfigureAwait(false);
+                    sent++;
                 }
                 catch (Exception ex)
                 {
@@ -96,15 +154,12 @@ namespace Jellyfin.Plugin.MediaRequests.Services
                     _logger.LogDebug(ex, "[MediaRequests] Message non affiché sur la session {Session}", session.Id);
                 }
             }
+
+            return sent;
         }
 
-        private async Task SendNtfyAsync(MediaRequest r, string title, string message)
+        private Task SendNtfyAsync(MediaRequest r, string title, string message)
         {
-            if (string.IsNullOrWhiteSpace(Config.NtfyTopic))
-            {
-                return;
-            }
-
             var actions = new List<object>();
             if (PublicUrl is not null)
             {
@@ -115,6 +170,16 @@ namespace Jellyfin.Plugin.MediaRequests.Services
                 actions.Add(new { action = "http", label = "❌ Refuser", url = ActionUrl("deny"), method = "POST", clear = true });
             }
 
+            return SendNtfyPayloadAsync(title, message, actions, r.PosterPath);
+        }
+
+        private async Task SendNtfyPayloadAsync(string title, string message, List<object> actions, string? posterPath)
+        {
+            if (string.IsNullOrWhiteSpace(Config.NtfyTopic))
+            {
+                return;
+            }
+
             var payload = new Dictionary<string, object?>
             {
                 ["topic"] = Config.NtfyTopic.Trim(),
@@ -123,9 +188,9 @@ namespace Jellyfin.Plugin.MediaRequests.Services
                 ["tags"] = new[] { "movie_camera" },
                 ["actions"] = actions
             };
-            if (r.PosterPath is not null)
+            if (posterPath is not null)
             {
-                payload["attach"] = TmdbImageBase + r.PosterPath;
+                payload["attach"] = TmdbImageBase + posterPath;
             }
 
             if (PublicUrl is not null)

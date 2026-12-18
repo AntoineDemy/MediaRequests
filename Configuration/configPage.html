@@ -78,7 +78,16 @@
                         <input id="NotifyAdminSessions" name="NotifyAdminSessions" type="checkbox" is="emby-checkbox" />
                         <span>Afficher une notification dans Jellyfin</span>
                     </label>
-                    <div class="fieldDescription checkboxFieldDescription">Popup sur tes sessions admin ouvertes à chaque nouvelle demande.</div>
+                    <div class="fieldDescription checkboxFieldDescription">
+                        Toast sur tes sessions admin ouvertes, y compris dans l'app mobile Jellyfin (quand elle est ouverte).
+                        Jellyfin ne peut pas notifier quand l'app mobile est fermée : pour ça, configure ntfy ci-dessous.
+                    </div>
+                </div>
+                <div style="margin-bottom:2em">
+                    <button is="emby-button" type="button" class="raised emby-button" id="mrTestNotify">
+                        <span>Tester la notification</span>
+                    </button>
+                    <div class="fieldDescription">Envoie un toast sur tes sessions admin connectées (ouvre l'app mobile pour le voir) + un message ntfy si configuré. Enregistre d'abord tes réglages.</div>
                 </div>
 
                 <h3 class="sectionTitle" style="margin-top:2em">Notification téléphone (optionnel, ntfy)</h3>
@@ -277,6 +286,21 @@
                 if (navigator.clipboard) {
                     navigator.clipboard.writeText(link).then(function () { Dashboard.alert('Lien copié'); });
                 }
+            });
+
+            page.querySelector('#mrTestNotify').addEventListener('click', function () {
+                var btn = this;
+                btn.disabled = true;
+                fetch(ApiClient.getUrl('MediaRequests/TestNotify'), {
+                    method: 'POST',
+                    headers: { 'X-Emby-Token': ApiClient.accessToken() }
+                }).then(function (res) {
+                    return res.json().catch(function () { return {}; }).then(function (body) {
+                        Dashboard.alert((res.ok ? '✅ ' : '❌ ') + (body.message || ('Erreur ' + res.status)));
+                    });
+                }).catch(function () {
+                    Dashboard.alert('❌ Jellyfin ne répond pas.');
+                }).then(function () { btn.disabled = false; });
             });
 
             page.querySelector('#mrTestWebhook').addEventListener('click', function () {

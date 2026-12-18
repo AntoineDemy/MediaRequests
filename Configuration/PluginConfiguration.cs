@@ -13,7 +13,7 @@ namespace Jellyfin.Plugin.MediaRequests.Configuration
         /// <summary>Nombre max de demandes en attente par utilisateur.</summary>
         public int MaxPendingPerUser { get; set; } = 5;
 
-        /// <summary>Popup dans Jellyfin sur les sessions admin ouvertes à chaque nouvelle demande.</summary>
+        /// <summary>Toast dans Jellyfin sur les sessions admin ouvertes à chaque nouvelle demande (web et app mobile ouverte). Ne fonctionne pas app mobile fermée : utiliser ntfy pour ça.</summary>
         public bool NotifyAdminSessions { get; set; } = true;
 
         /// <summary>URL publique de Jellyfin (optionnel, pour les liens et boutons dans ntfy).</summary>
